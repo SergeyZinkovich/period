@@ -17,6 +17,7 @@ class CategoryIconOption {
 class CategoryIcons {
   static const List<CategoryIconOption> options = [
     // Общие
+    CategoryIconOption(key: 'assignment', name: 'Задача', icon: Icons.assignment_rounded, group: 'Общие'),
     CategoryIconOption(key: 'folder', name: 'Папка', icon: Icons.folder_rounded, group: 'Общие'),
     CategoryIconOption(key: 'bookmark', name: 'Закладка', icon: Icons.bookmark_rounded, group: 'Общие'),
     CategoryIconOption(key: 'label', name: 'Метка', icon: Icons.label_rounded, group: 'Общие'),
@@ -46,7 +47,6 @@ class CategoryIcons {
     CategoryIconOption(key: 'book', name: 'Книга', icon: Icons.menu_book_rounded, group: 'Работа и учёба'),
     CategoryIconOption(key: 'laptop', name: 'Ноутбук', icon: Icons.laptop_rounded, group: 'Работа и учёба'),
     CategoryIconOption(key: 'business', name: 'Бизнес', icon: Icons.business_center_rounded, group: 'Работа и учёба'),
-    CategoryIconOption(key: 'assignment', name: 'Задание', icon: Icons.assignment_rounded, group: 'Работа и учёба'),
     CategoryIconOption(key: 'event', name: 'Календарь', icon: Icons.event_rounded, group: 'Работа и учёба'),
     CategoryIconOption(key: 'code', name: 'Код', icon: Icons.code_rounded, group: 'Работа и учёба'),
     CategoryIconOption(key: 'science', name: 'Наука', icon: Icons.science_rounded, group: 'Работа и учёба'),
@@ -95,7 +95,7 @@ class CategoryIcons {
 
   static IconData getIcon(String? key) {
     if (key == null || key.isEmpty) {
-      return Icons.folder_rounded;
+      return Icons.assignment_rounded;
     }
     final option = options.firstWhere(
       (o) => o.key == key,
@@ -106,7 +106,7 @@ class CategoryIcons {
 
   static String getName(String? key) {
     if (key == null || key.isEmpty) {
-      return 'Без иконки';
+      return 'Задача';
     }
     final option = options.firstWhere(
       (o) => o.key == key,

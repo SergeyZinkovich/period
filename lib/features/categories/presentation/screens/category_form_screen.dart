@@ -113,7 +113,6 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
     }
 
     final currentIcon = CategoryIcons.getIcon(_selectedIconKey);
-    final currentIconName = CategoryIcons.getName(_selectedIconKey);
 
     return Scaffold(
       appBar: AppBar(
@@ -149,7 +148,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
 
             const SizedBox(height: 24),
 
-            // Icon Picker Tile (Clean, uncluttered UX for 50+ icons)
+            // Icon Picker Tile (Clean, uncluttered UX without icon name text)
             _buildFieldLabel(context, 'Иконка категории'),
             InkWell(
               onTap: () async {
@@ -164,19 +163,29 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
                 }
               },
               borderRadius: BorderRadius.circular(16),
-              child: InputDecorator(
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.star_outline_rounded),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: colorScheme.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: colorScheme.outlineVariant.withValues(alpha: 0.5)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Row(
                       children: [
-                        Icon(currentIcon, size: 24, color: colorScheme.primary),
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: colorScheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(currentIcon, size: 24, color: colorScheme.onPrimaryContainer),
+                        ),
                         const SizedBox(width: 12),
                         Text(
-                          currentIconName,
+                          'Выбрать иконку',
                           style: theme.textTheme.bodyLarge,
                         ),
                       ],

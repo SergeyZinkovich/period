@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../domain/services/category_icons.dart';
 
-class IconPickerDialog extends StatefulWidget {
+class IconPickerDialog extends StatelessWidget {
   final String? selectedIconKey;
 
   const IconPickerDialog({
@@ -24,45 +24,18 @@ class IconPickerDialog extends StatefulWidget {
   }
 
   @override
-  State<IconPickerDialog> createState() => _IconPickerDialogState();
-}
-
-class _IconPickerDialogState extends State<IconPickerDialog> {
-  late TextEditingController _searchController;
-  String _searchQuery = '';
-
-  @override
-  void initState() {
-    super.initState();
-    _searchController = TextEditingController();
-  }
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    // Filter icons by search query
-    final filteredIcons = CategoryIcons.options.where((option) {
-      if (_searchQuery.isEmpty) return true;
-      return option.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          option.group.toLowerCase().contains(_searchQuery.toLowerCase());
-    }).toList();
-
-    // Group filtered icons by group name
+    // Group icons by group name
     final Map<String, List<CategoryIconOption>> groupedIcons = {};
-    for (final icon in filteredIcons) {
+    for (final icon in CategoryIcons.options) {
       groupedIcons.putIfAbsent(icon.group, () => []).add(icon);
     }
 
     return Container(
-      height: MediaQuery.sizeOf(context).height * 0.7,
+      height: MediaQuery.sizeOf(context).height * 0.75,
       decoration: BoxDecoration(
         color: colorScheme.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -88,112 +61,73 @@ class _IconPickerDialogState extends State<IconPickerDialog> {
             ),
             const SizedBox(height: 12),
 
-            // Search Bar
-            TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                hintText: 'Поиск иконок...',
-                prefixIcon: const Icon(Icons.search_rounded),
-                suffixIcon: _searchQuery.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear_rounded),
-                        onPressed: () {
-                          setState(() {
-                            _searchController.clear();
-                            _searchQuery = '';
-                          });
-                        },
-                      )
-                    : null,
-                filled: true,
-                fillColor: colorScheme.surfaceContainerHigh,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-              onChanged: (val) {
-                setState(() {
-                  _searchQuery = val.trim();
-                });
-              },
-            ),
-            const SizedBox(height: 16),
-
-            // Icons List / Grid grouped by category
+            // Icons List grouped by category
             Expanded(
-              child: filteredIcons.isEmpty
-                  ? Center(
-                      child: Text(
-                        'Ничего не найдено',
-                        style: theme.textTheme.bodyLarge?.copyWith(color: colorScheme.outline),
+              child: ListView(
+                children: groupedIcons.entries.map((entry) {
+                  final groupName = entry.key;
+                  final iconsInGroup = entry.value;
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(
+                          groupName,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: colorScheme.primary,
+                          ),
+                        ),
                       ),
-                    )
-                  : ListView(
-                      children: groupedIcons.entries.map((entry) {
-                        final groupName = entry.key;
-                        final iconsInGroup = entry.value;
+                      GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 5,
+                          mainAxisSpacing: 10,
+                          crossAxisSpacing: 10,
+                        ),
+                        itemCount: iconsInGroup.length,
+                        itemBuilder: (context, index) {
+                          final option = iconsInGroup[index];
+                          final isSelected = option.key == selectedIconKey;
 
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              child: Text(
-                                groupName,
-                                style: theme.textTheme.labelLarge?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: colorScheme.primary,
-                                ),
+                          return InkWell(
+                            onTap: () => Navigator.of(context).pop(option.key),
+                            borderRadius: BorderRadius.circular(16),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? colorScheme.primaryContainer
+                                    : colorScheme.surfaceContainerHigh,
+                                borderRadius: BorderRadius.circular(16),
+                                border: isSelected
+                                    ? Border.all(color: colorScheme.primary, width: 2)
+                                    : null,
                               ),
-                            ),
-                            GridView.builder(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: 5,
-                                mainAxisSpacing: 10,
-                                crossAxisSpacing: 10,
-                              ),
-                              itemCount: iconsInGroup.length,
-                              itemBuilder: (context, index) {
-                                final option = iconsInGroup[index];
-                                final isSelected = option.key == widget.selectedIconKey;
-
-                                return InkWell(
-                                  onTap: () => Navigator.of(context).pop(option.key),
-                                  borderRadius: BorderRadius.circular(16),
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      color: isSelected
-                                          ? colorScheme.primaryContainer
-                                          : colorScheme.surfaceContainerHigh,
-                                      borderRadius: BorderRadius.circular(16),
-                                      border: isSelected
-                                          ? Border.all(color: colorScheme.primary, width: 2)
-                                          : null,
-                                    ),
-                                    child: Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        Icon(
-                                          option.icon,
-                                          size: 26,
-                                          color: isSelected
-                                              ? colorScheme.onPrimaryContainer
-                                              : colorScheme.onSurfaceVariant,
-                                        ),
-                                      ],
-                                    ),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    option.icon,
+                                    size: 26,
+                                    color: isSelected
+                                        ? colorScheme.onPrimaryContainer
+                                        : colorScheme.onSurfaceVariant,
                                   ),
-                                );
-                              },
+                                ],
+                              ),
                             ),
-                            const SizedBox(height: 12),
-                          ],
-                        );
-                      }).toList(),
-                    ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                  );
+                }).toList(),
+              ),
             ),
           ],
         ),
