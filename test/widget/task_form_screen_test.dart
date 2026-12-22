@@ -71,7 +71,37 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
   });
 
-  testWidgets('TaskFormScreen loads existing task and category into dropdown correctly', (tester) async {
+  testWidgets('TaskFormScreen opens category bottom sheet and selects a category', (tester) async {
+    await categoriesRepo.createCategory(
+      name: 'Здоровье',
+      colorKey: 'green',
+      iconKey: 'favorite',
+    );
+
+    await tester.pumpWidget(buildWidget());
+    await tester.pumpAndSettle();
+
+    // Tap category field to open bottom sheet
+    await tester.tap(find.text('Без категории'));
+    await tester.pumpAndSettle();
+
+    // Bottom sheet title should appear
+    expect(find.text('Выберите категорию'), findsOneWidget);
+    expect(find.text('Здоровье'), findsOneWidget);
+
+    // Select category 'Здоровье'
+    await tester.tap(find.text('Здоровье'));
+    await tester.pumpAndSettle();
+
+    // Bottom sheet closed and category field displays 'Здоровье'
+    expect(find.text('Выберите категорию'), findsNothing);
+    expect(find.text('Здоровье'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 100));
+  });
+
+  testWidgets('TaskFormScreen loads existing task and category correctly', (tester) async {
     final catId = await categoriesRepo.createCategory(
       name: 'Работа',
       colorKey: 'orange',

@@ -6,6 +6,7 @@ import '../../../../core/providers/database_provider.dart';
 import '../../../../core/utils/date_service.dart';
 import '../../../categories/presentation/providers/categories_provider.dart';
 import '../../../categories/presentation/providers/selected_tab_provider.dart';
+import '../../../categories/domain/entities/category.dart';
 import '../../../categories/domain/services/category_colors.dart';
 import '../../../categories/domain/services/category_icons.dart';
 import '../../domain/entities/task.dart';
@@ -76,6 +77,7 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
   }
 
   Future<void> _selectDate() async {
+    FocusScope.of(context).unfocus();
     final today = DateService.today();
     final picked = await showDatePicker(
       context: context,
@@ -90,6 +92,150 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
     if (picked != null) {
       setState(() {
         _lastCompletedDate = DateService.normalize(picked);
+      });
+    }
+  }
+
+  Future<void> _selectCategory(List<Category> categories) async {
+    FocusScope.of(context).unfocus();
+
+    final validCategoryId = categories.any((c) => c.id == _selectedCategoryId)
+        ? _selectedCategoryId
+        : null;
+
+    final picked = await showModalBottomSheet<int?>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        final colorScheme = Theme.of(ctx).colorScheme;
+        final textTheme = Theme.of(ctx).textTheme;
+
+        return Material(
+          color: colorScheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          clipBehavior: Clip.antiAlias,
+          child: Container(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(ctx).height * 0.65,
+            ),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Drag handle
+                Container(
+                  width: 32,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: colorScheme.outlineVariant,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+
+                // Header title
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Выберите категорию',
+                        style: textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () => Navigator.of(ctx).pop(validCategoryId),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const Divider(),
+
+                // Options list
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [
+                      // "Без категории"
+                      ListTile(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        leading: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: colorScheme.surfaceContainerHigh,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.do_not_disturb_on_outlined,
+                            size: 20,
+                            color: colorScheme.outline,
+                          ),
+                        ),
+                        title: const Text('Без категории'),
+                        trailing: validCategoryId == null
+                            ? Icon(Icons.check_rounded, color: colorScheme.primary)
+                            : null,
+                        selected: validCategoryId == null,
+                        onTap: () => Navigator.of(ctx).pop(null),
+                      ),
+
+                      // User categories
+                      ...categories.map((cat) {
+                        final isSelected = cat.id == validCategoryId;
+                        final catColor = CategoryColors.getColor(cat.colorKey);
+                        final catIcon = CategoryIcons.getIcon(cat.iconKey);
+
+                        return ListTile(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          leading: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: catColor.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(
+                              catIcon,
+                              size: 20,
+                              color: catColor,
+                            ),
+                          ),
+                          title: Text(
+                            cat.name,
+                            style: TextStyle(
+                              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                            ),
+                          ),
+                          trailing: isSelected
+                              ? Icon(Icons.check_rounded, color: colorScheme.primary)
+                              : null,
+                          selected: isSelected,
+                          onTap: () => Navigator.of(ctx).pop(cat.id),
+                        );
+                      }),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+
+    if (mounted) {
+      setState(() {
+        _selectedCategoryId = picked;
       });
     }
   }
@@ -254,82 +400,76 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
 
             // Category Selection
             _buildFieldLabel(context, 'Категория'),
-            () {
-              final validCategoryId = categories.any((c) => c.id == _selectedCategoryId)
-                  ? _selectedCategoryId
-                  : null;
+            Builder(
+              builder: (context) {
+                final validCategory = categories.cast<Category?>().firstWhere(
+                      (c) => c?.id == _selectedCategoryId,
+                      orElse: () => null,
+                    );
 
-              return DropdownButtonFormField<int?>(
-                key: ValueKey(validCategoryId),
-                initialValue: validCategoryId,
-                isExpanded: true,
-                dropdownColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(16),
-                elevation: 6,
-                icon: const Icon(Icons.arrow_drop_down_rounded),
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.category_rounded),
-                ),
-                items: [
-                  DropdownMenuItem<int?>(
-                    value: null,
+                return InkWell(
+                  onTap: () => _selectCategory(categories),
+                  borderRadius: BorderRadius.circular(12),
+                  child: InputDecorator(
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.category_rounded),
+                    ),
                     child: Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                            shape: BoxShape.circle,
+                        if (validCategory != null) ...[
+                          Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: CategoryColors.getColor(validCategory.colorKey)
+                                  .withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Icon(
+                              CategoryIcons.getIcon(validCategory.iconKey),
+                              size: 18,
+                              color: CategoryColors.getColor(validCategory.colorKey),
+                            ),
                           ),
-                          child: Icon(
-                            Icons.do_not_disturb_on_outlined,
-                            size: 18,
-                            color: Theme.of(context).colorScheme.outline,
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              validCategory.name,
+                              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        const Text('Без категории'),
+                        ] else ...[
+                          Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.do_not_disturb_on_outlined,
+                              size: 18,
+                              color: Theme.of(context).colorScheme.outline,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Без категории',
+                              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                  ),
+                            ),
+                          ),
+                        ],
+                        const Icon(Icons.arrow_drop_down_rounded),
                       ],
                     ),
                   ),
-                  ...categories.map(
-                    (cat) {
-                      final catColor = CategoryColors.getColor(cat.colorKey);
-                      final catIcon = CategoryIcons.getIcon(cat.iconKey);
-                      return DropdownMenuItem<int?>(
-                        value: cat.id,
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: catColor.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Icon(
-                                catIcon,
-                                size: 18,
-                                color: catColor,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                cat.name,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ],
-                onChanged: (val) {
-                  setState(() => _selectedCategoryId = val);
-                },
-              );
-            }(),
+                );
+              },
+            ),
 
             const SizedBox(height: 32),
 
