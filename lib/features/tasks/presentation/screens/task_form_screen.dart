@@ -254,37 +254,82 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
 
             // Category Selection
             _buildFieldLabel(context, 'Категория'),
-            DropdownButtonFormField<int?>(
-              initialValue: _selectedCategoryId,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.category_rounded),
-              ),
-              items: [
-                const DropdownMenuItem<int?>(
-                  value: null,
-                  child: Text('Без категории'),
+            () {
+              final validCategoryId = categories.any((c) => c.id == _selectedCategoryId)
+                  ? _selectedCategoryId
+                  : null;
+
+              return DropdownButtonFormField<int?>(
+                key: ValueKey(validCategoryId),
+                initialValue: validCategoryId,
+                isExpanded: true,
+                dropdownColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(16),
+                elevation: 6,
+                icon: const Icon(Icons.arrow_drop_down_rounded),
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.category_rounded),
                 ),
-                ...categories.map(
-                  (cat) => DropdownMenuItem<int?>(
-                    value: cat.id,
+                items: [
+                  DropdownMenuItem<int?>(
+                    value: null,
                     child: Row(
                       children: [
-                        Icon(
-                          CategoryIcons.getIcon(cat.iconKey),
-                          size: 20,
-                          color: CategoryColors.getColor(cat.colorKey),
+                        Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.do_not_disturb_on_outlined,
+                            size: 18,
+                            color: Theme.of(context).colorScheme.outline,
+                          ),
                         ),
-                        const SizedBox(width: 8),
-                        Text(cat.name),
+                        const SizedBox(width: 10),
+                        const Text('Без категории'),
                       ],
                     ),
                   ),
-                ),
-              ],
-              onChanged: (val) {
-                setState(() => _selectedCategoryId = val);
-              },
-            ),
+                  ...categories.map(
+                    (cat) {
+                      final catColor = CategoryColors.getColor(cat.colorKey);
+                      final catIcon = CategoryIcons.getIcon(cat.iconKey);
+                      return DropdownMenuItem<int?>(
+                        value: cat.id,
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: catColor.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Icon(
+                                catIcon,
+                                size: 18,
+                                color: catColor,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                cat.name,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ],
+                onChanged: (val) {
+                  setState(() => _selectedCategoryId = val);
+                },
+              );
+            }(),
 
             const SizedBox(height: 32),
 
