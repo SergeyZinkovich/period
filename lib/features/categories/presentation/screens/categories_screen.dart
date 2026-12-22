@@ -99,7 +99,10 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
           }
 
           return ReorderableListView.builder(
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: EdgeInsets.only(
+              top: 8,
+              bottom: 88 + MediaQuery.paddingOf(context).bottom,
+            ),
             itemCount: categories.length,
             onReorderItem: (oldIndex, newIndex) async {
               setState(() {

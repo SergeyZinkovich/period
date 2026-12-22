@@ -198,7 +198,10 @@ class _CategoryTaskPage extends ConsumerWidget {
         }
 
         return ListView.builder(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: EdgeInsets.only(
+            top: 8,
+            bottom: 88 + MediaQuery.paddingOf(context).bottom,
+          ),
           itemCount: tasks.length,
           itemBuilder: (context, index) {
             final task = tasks[index];
