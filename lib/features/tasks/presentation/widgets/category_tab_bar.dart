@@ -31,15 +31,25 @@ class _CategoryTabBarState extends ConsumerState<CategoryTabBar> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.selectedCategoryId != null) {
+      _scrollToSelectedTab();
+    }
+  }
+
+  @override
   void didUpdateWidget(covariant CategoryTabBar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.selectedCategoryId != widget.selectedCategoryId) {
+    if (oldWidget.selectedCategoryId != widget.selectedCategoryId ||
+        (oldWidget.categories.isEmpty && widget.categories.isNotEmpty)) {
       _scrollToSelectedTab();
     }
   }
 
   void _scrollToSelectedTab() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final key = _tabKeys[widget.selectedCategoryId];
       final context = key?.currentContext;
       if (context != null) {

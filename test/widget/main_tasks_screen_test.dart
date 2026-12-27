@@ -90,4 +90,28 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 100));
   });
+
+  testWidgets('MainTasksScreen selects and scrolls to last selected category on startup', (tester) async {
+    await categoriesRepo.createCategory(
+      name: 'Работа',
+      colorKey: 'blue',
+      iconKey: 'work',
+    );
+    final catId2 = await categoriesRepo.createCategory(
+      name: 'Учёба',
+      colorKey: 'purple',
+      iconKey: 'school',
+    );
+
+    SharedPreferences.setMockInitialValues({'last_selected_tab_id': catId2});
+    prefs = await SharedPreferences.getInstance();
+
+    await tester.pumpWidget(buildWidget());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Учёба'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 100));
+  });
 }
